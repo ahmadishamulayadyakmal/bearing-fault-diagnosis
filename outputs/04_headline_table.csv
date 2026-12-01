@@ -1,0 +1,6 @@
+model,protocol,accuracy,macro_F1
+HistGB + handcrafted features,LOCO pooled (headline),0.9429,0.9435
+1D-CNN (raw windows),LOCO pooled (headline),0.9558,0.9552
+HistGB + handcrafted features,LOSO (mean of 3 sizes),0.4814,0.3899
+HistGB + handcrafted features,RANDOM split (inflated),0.9785,0.9785
+1D-CNN (raw windows),RANDOM split (inflated),1.0,1.0

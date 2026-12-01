@@ -1,0 +1,14 @@
+model,protocol,held,n_test,accuracy,macro_f1
+HistGB+features,LOCO,load 0 HP,232,0.7888,0.7925
+HistGB+features,LOCO,load 1 HP,229,0.9956,0.9956
+HistGB+features,LOCO,load 2 HP,232,0.9957,0.9957
+HistGB+features,LOCO,load 3 HP,235,0.9915,0.9915
+HistGB+features,LOCO,pooled,928,0.9429,0.9435
+HistGB+features,LOSO,"size 0.007""",234,0.4573,0.3837
+HistGB+features,LOSO,"size 0.014""",231,0.3333,0.1908
+HistGB+features,LOSO,"size 0.021""",231,0.6537,0.5952
+1D-CNN,LOCO,load 0 HP,232,0.9698,0.9697
+1D-CNN,LOCO,load 1 HP,229,0.9956,0.9956
+1D-CNN,LOCO,load 2 HP,232,0.9526,0.9522
+1D-CNN,LOCO,load 3 HP,235,0.9064,0.9071
+1D-CNN,LOCO,pooled,928,0.9558,0.9552
