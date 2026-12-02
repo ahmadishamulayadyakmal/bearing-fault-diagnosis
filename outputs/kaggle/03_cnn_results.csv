@@ -1,0 +1,3 @@
+model,split,accuracy,macro_f1
+1D-CNN,LOCO load-3,0.983,0.983
+1D-CNN,random,1.0,1.0

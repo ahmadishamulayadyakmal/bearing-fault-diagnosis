@@ -10,6 +10,44 @@ accelerometer data.
 
 ## Results (headline)
 
+The headline is the **leave-one-load-out (LOCO)** number: train on three motor
+loads, test on the fourth, so the test load — its speed, its files — is
+genuinely unseen. Windows from the same recording are near-duplicates, so a
+random window split leaks and flatters (the CNN scores a perfect 1.0000 on it).
+A new fault size is a much harder jump than a new load: leave-one-size-out
+accuracy collapses to ~0.46–0.48 for both models.
+
+**The headline depends on the environment — there is no single winner.**
+Same code, same data, same seed (42):
+
+| Environment | LOCO pooled accuracy (macro-F1) | Winner |
+|---|---|---|
+| Local CPU, 2026-11-30 | CNN **0.9558** (0.9552) vs HistGB 0.9429 (0.9435) | CNN |
+| Kaggle T4, 2026-12-02 (NB04 v2) | HistGB **0.9871** (0.9871) vs CNN 0.9763 (0.9761) | HistGB |
+
+Local: CNN wins 0.9558 vs 0.9429; Kaggle T4: HistGB wins 0.9871 vs 0.9763 —
+**the winner order is not robust across environments.** The gap is small
+(±0.01–0.02) and both models sit above 0.94 in both environments, so the
+honest claim is "both models clear 0.94 LOCO; which one is ahead depends on
+the run environment", not "CNN wins". The per-fold numbers move too: the
+baseline's no-load fold is 0.7888 locally but 0.9612 on Kaggle, and the CNN's
+load-3 fold (12 epochs) is 0.9064 locally but 0.9787 on Kaggle. See
+[`outputs/kaggle/`](outputs/kaggle/) for the Kaggle session tables and
+[`docs/model-card.md`](docs/model-card.md) for the full per-fold comparison.
+
+**Robustness (Notebook 04 §3, Kaggle T4, NB04 v2):** the CNN LOCO re-run
+with seeds 1 and 7 gives pooled 0.9741 and 0.9784 (seed 42: 0.9763) —
+mean 0.9763 ± 0.0022. All three seeds sit below HistGB's 0.9871, so on
+Kaggle the HistGB lead is seed-robust; the flip is across environments, not
+across seeds. CNN LOSO (new, seed 42) collapses like the baseline: mean
+accuracy 0.4775 / macro-F1 0.3940 vs HistGB 0.4571 / 0.3532 — the CNN is
+better on the unseen 0.007" size (0.6923 vs 0.4060) but worse on 0.021"
+(0.3810 vs 0.6320). One more caveat: the CNN number itself drifts a little
+between identical T4 runs — NB04 v1 gave pooled 0.9752, v2 gave 0.9763
+(same code, same seed 42); HistGB is bit-identical across runs.
+
+### Local run (CPU, 2026-11-30, seed 42)
+
 | Model | Protocol | Accuracy | Macro-F1 |
 |---|---|---|---|
 | 1D-CNN (raw windows) | **Leave-one-load-out, pooled 4 folds** | **0.9558** | **0.9552** |
@@ -18,18 +56,39 @@ accelerometer data.
 | HistGradientBoosting + handcrafted features | Random window split (inflated, comparison only) | 0.9785 | 0.9785 |
 | 1D-CNN (raw windows) | Random window split (inflated, comparison only) | 1.0000 | 1.0000 |
 
-The headline is the **leave-one-load-out (LOCO)** number: train on three motor
-loads, test on the fourth, so the test load — its speed, its files — is
-genuinely unseen. Windows from the same recording are near-duplicates, so a
-random window split leaks and flatters (the CNN scores a perfect 1.0000 on it).
-A new fault size is a much harder jump than a new load: leave-one-size-out
-accuracy collapses to 0.48 for the baseline.
+### Kaggle run (T4, NB04 v2, 2026-12-02, seed 42)
 
-**What separates the models:** the no-load (0 HP) fold. The baseline scores
-0.7888 there — handcrafted features trained on loaded bearings call unloaded
-faults Normal — while the CNN scores 0.9698. On loads 1–3 HP both models are
-0.95+. The CNN's weak class is inner race (F1 0.9138; 24 IR windows read as
-Ball, 12 as OR); Ball and Normal are perfect.
+| Model | Protocol | Accuracy | Macro-F1 |
+|---|---|---|---|
+| HistGradientBoosting + handcrafted features | **Leave-one-load-out, pooled 4 folds** | **0.9871** | **0.9871** |
+| 1D-CNN (raw windows) | Leave-one-load-out, pooled 4 folds | 0.9763 | 0.9761 |
+| HistGradientBoosting + handcrafted features | Leave-one-fault-size-out (mean of 3 sizes) | 0.4571 | 0.3532 |
+| 1D-CNN (raw windows) | Leave-one-fault-size-out (mean of 3 sizes) | 0.4775 | 0.3940 |
+| HistGradientBoosting + handcrafted features | Random window split (inflated, comparison only) | 0.9785 | 0.9785 |
+| 1D-CNN (raw windows) | Random window split (inflated, comparison only) | 1.0000 | 1.0000 |
+
+Kaggle kernels: NB03
+<https://www.kaggle.com/code/ahmadishamul/bearing-fault-diagnosis-03-1d-cnn-t4>
+(kernel 148583869, v1, COMPLETE 2026-12-01) and NB04
+<https://www.kaggle.com/code/ahmadishamul/bearing-fault-diagnosis-04-honest-evaluation-t4>
+(kernel 148590577, v2, COMPLETE 2026-12-02; v1 COMPLETE 2026-12-01 gave CNN
+LOCO pooled 0.9752 — the v2 run of the identical code and seed gives
+0.9763, i.e. the CNN number drifts slightly between T4 runs). The v1 Kaggle
+comparison tables in `outputs/kaggle/` are the files downloaded from those
+sessions (`list_notebook_session_output`), not the local tables. Note the v1
+dataset `bearing-fault-outputs` mistakenly stored the local tables; it was
+replaced by v2 (2026-12-02) with the Kaggle session files — see
+[`outputs/kaggle/README.md`](outputs/kaggle/README.md).
+
+**What separates the models (local run):** the no-load (0 HP) fold. The
+baseline scores 0.7888 there — handcrafted features trained on loaded
+bearings call unloaded faults Normal — while the CNN scores 0.9698. On loads
+1–3 HP both models are 0.95+. The CNN's weak class is inner race (F1 0.9138;
+24 IR windows read as Ball, 12 as OR). Only Normal is perfect (F1 1.0000):
+Ball has perfect recall (232/232) but precision 0.892 — 24 IR and 4 OR
+windows are read as Ball — so its F1 is 0.9431, not 1.0000. On Kaggle (NB04
+v2) the CNN's per-class F1 is Normal 1.0000, IR 0.9505, Ball 0.9647,
+OR 0.9893.
 
 Full evaluation, confusion matrices, and per-class/per-size/per-load cuts:
 [`notebooks/04_honest_evaluation.ipynb`](notebooks/04_honest_evaluation.ipynb)
@@ -79,14 +138,23 @@ are longer (97: ~20 s; 98–100: ~40 s) than fault recordings (~10 s).
 |---|---|
 | `notebooks/01_eda.ipynb` | File inventory, waveforms/spectra per class, window balance |
 | `notebooks/02_baseline.ipynb` | 20 handcrafted features (time-domain + FFT bands) + HistGradientBoosting, LOCO |
-| `notebooks/03_cnn.ipynb` | 1D-CNN on raw windows (Kaggle T4 GPU), headline load-3 fold + random-split comparison |
-| `notebooks/04_honest_evaluation.ipynb` | Full LOCO (both models) + LOSO (baseline), headline table, failure analysis |
+| `notebooks/03_cnn.ipynb` | 1D-CNN on raw windows (executed locally on CPU; Kaggle T4 run COMPLETE 2026-12-01, kernel 148583869), headline load-3 fold + random-split comparison |
+| `notebooks/04_honest_evaluation.ipynb` | Full LOCO (both models) + LOSO (baseline, and CNN since the 2026-12-02 robustness section) + multi-seed CNN LOCO (seeds 1, 7, 42), headline table, failure analysis |
 
-Kaggle (private notebooks, same code, internet enabled, no dataset attached):
-01 EDA <https://www.kaggle.com/code/ahmadishamul/bearing-fault-diagnosis-01-eda>,
-02 Baseline <https://www.kaggle.com/code/ahmadishamul/bearing-fault-diagnosis-02-baseline>.
-Notebooks 03/04 were verified end-to-end locally on CPU; their Kaggle T4 runs
-were pending a free GPU session at push time (see `docs/model-card.md`).
+Kaggle (private notebooks, same code, internet enabled):
+01 EDA <https://www.kaggle.com/code/ahmadishamul/bearing-fault-diagnosis-01-eda>
+(kernel 148580229),
+02 Baseline <https://www.kaggle.com/code/ahmadishamul/bearing-fault-diagnosis-02-baseline>
+(kernel 148580240),
+03 CNN <https://www.kaggle.com/code/ahmadishamul/bearing-fault-diagnosis-03-1d-cnn-t4>
+(kernel 148583869, v1, COMPLETE 2026-12-01),
+04 Honest Evaluation <https://www.kaggle.com/code/ahmadishamul/bearing-fault-diagnosis-04-honest-evaluation-t4>
+(kernel 148590577, v2, COMPLETE 2026-12-02; v1 COMPLETE 2026-12-01).
+NB04 attaches the dataset
+<https://www.kaggle.com/datasets/ahmadishamul/bearing-fault-outputs>
+(`bearing-fault-outputs` v2, 2026-12-02 — the Kaggle session outputs of NB02
+v1 and NB03 v1; v1 mistakenly held the local tables). See
+[`docs/model-card.md`](docs/model-card.md) §Verification for the per-environment numbers.
 
 ## Run it locally
 
@@ -109,7 +177,13 @@ the notebooks are self-contained (same code inline) so they also run on Kaggle.
 - A model trained here will not transfer as-is to another machine. What
   transfers is the method (windowing + condition-based split + per-class
   reporting), not the weights.
-- The CNN's single-fold numbers vary between runs (load-3 fold: 0.9064 at
-  12 epochs vs 0.9872 at 20 epochs); judge it on the pooled 4-fold result.
-- A fault size the model never saw is largely unrecognised (LOSO 0.48) —
-  deployment must cover the fault sizes it will meet.
+- The CNN's single-fold numbers vary between runs (local load-3 fold: 0.9064
+  at 12 epochs vs 0.9872 at 20 epochs) and between environments (load-3 fold
+  at 12 epochs: 0.9064 local CPU vs 0.9787 Kaggle T4) — and even between
+  identical T4 runs (0.9745 in NB04 v1 vs 0.9787 in v2); judge it on the
+  pooled 4-fold result, and see the multi-seed check in Notebook 04 §3.
+- The headline winner flips with the environment (local: CNN 0.9558 vs
+  HistGB 0.9429; Kaggle T4: HistGB 0.9871 vs CNN 0.9763), so no
+  environment-free "CNN wins" claim is made.
+- A fault size the model never saw is largely unrecognised (LOSO ~0.46–0.48
+  for both models) — deployment must cover the fault sizes it will meet.
